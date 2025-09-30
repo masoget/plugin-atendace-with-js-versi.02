@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Absensi QR Code</title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="app">
+        <!-- Notification Container -->
+        <div id="notification-container"></div>
+        
+        <!-- Login Page -->
+        <div id="login-page" class="page active">
+            <div class="login-container">
+                <div class="login-header">
+                    <h1><i class="fas fa-qrcode"></i> Sistem Absensi QR Code</h1>
+                    <p>Silakan login untuk melanjutkan</p>
+                </div>
+                <form id="login-form">
+                    <div class="form-group">
+                        <label for="username">Username</label>
+                        <input type="text" id="username" name="username" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="password">Password</label>
+                        <input type="password" id="password" name="password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Login</button>
+                </form>
+                <div id="login-error" class="error-message"></div>
+            </div>
+        </div>
+
+        <!-- Scanner Page -->
+        <div id="scanner-page" class="page">
+            <div class="scanner-container">
+                <div class="scanner-header">
+                    <h1><i class="fas fa-camera"></i> Scanner Absensi</h1>
+                    <p>arahkan kamera ke QR Code siswa</p>
+                </div>
+                
+                <!-- Scan Mode Selection -->
+                <div class="scan-mode-selection">
+                    <h3>Pilih Jenis Absen:</h3>
+                    <div class="scan-mode-buttons">
+                        <button id="scan-check-in" class="btn btn-primary scan-mode-btn active" data-mode="check_in">
+                            <i class="fas fa-sign-in-alt"></i> Absen Masuk
+                        </button>
+                        <button id="scan-check-out" class="btn btn-success scan-mode-btn" data-mode="check_out">
+                            <i class="fas fa-sign-out-alt"></i> Absen Pulang
+                        </button>
+                    </div>
+                </div>
+                
+                <div id="qr-reader" class="qr-reader"></div>
+                <div id="scanner-result" class="scanner-result"></div>
+                <button id="back-to-login" class="btn btn-secondary">Kembali ke Login</button>
+            </div>
+        </div>
+
+        <!-- Admin Dashboard -->
+        <div id="admin-dashboard" class="page">
+            <div class="dashboard-container">
+                <div class="dashboard-header">
+                    <h1><i class="fas fa-tachometer-alt"></i> Dashboard Admin</h1>
+                    <div class="user-actions">
+                        <span id="current-user" class="user-info"></span>
+                        <button id="logout-btn" class="btn btn-danger">Logout</button>
+                    </div>
+                </div>
+                
+                <div class="dashboard-tabs">
+                    <button class="tab-btn active" data-tab="students">Data Siswa</button>
+                    <button class="tab-btn" data-tab="reports">Laporan</button>
+                    <button class="tab-btn" data-tab="users">Manajemen Pengguna</button>
+                    <button class="tab-btn" data-tab="settings">Pengaturan</button>
+                    <button class="tab-btn" data-tab="account">Akun Saya</button>
+                </div>
+                
+                <!-- Students Tab -->
+                <div id="students-tab" class="tab-content active">
+                    <div class="tab-header">
+                        <h2><i class="fas fa-users"></i> Data Siswa</h2>
+                        <div class="tab-buttons">
+                            <button id="print-cards-btn" class="btn btn-success" style="margin-right: 10px;">
+                                <i class="fas fa-id-card"></i> Cetak Kartu
+                            </button>
+                            <button id="add-student-btn" class="btn btn-primary">Tambah Siswa</button>
+                        </div>
+                    </div>
+                    
+                    <div class="table-container">
+                        <table id="students-table">
+                            <thead>
+                                <tr>
+                                    <th>NIS</th>
+                                    <th>Nama</th>
+                                    <th>Kelas</th>
+                                    <th>No. Orang Tua</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Data will be populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <!-- Reports Tab -->
+                <div id="reports-tab" class="tab-content">
+                    <div class="tab-header">
+                        <h2><i class="fas fa-file-alt"></i> Laporan Absensi</h2>
+                    </div>
+                    
+                    <div class="report-filters">
+                        <div class="form-group">
+                            <label for="start-date">Tanggal Mulai</label>
+                            <input type="date" id="start-date">
+                        </div>
+                        <div class="form-group">
+                            <label for="end-date">Tanggal Akhir</label>
+                            <input type="date" id="end-date">
+                        </div>
+                        <div class="form-group">
+                            <label for="class-filter">Kelas</label>
+                            <select id="class-filter">
+                                <option value="">Semua Kelas</option>
+                                <!-- Options will be populated by JavaScript -->
+                            </select>
+                        </div>
+                        <button id="generate-report-btn" class="btn btn-primary">Generate Laporan</button>
+                        <button id="export-excel-btn" class="btn btn-success">Export ke Excel</button>
+                    </div>
+                    
+                    <div class="table-container">
+                        <table id="reports-table">
+                            <thead>
+                                <tr>
+                                    <th>Tanggal</th>
+                                    <th>NIS</th>
+                                    <th>Nama</th>
+                                    <th>Kelas</th>
+                                    <th>Jam Masuk</th>
+                                    <th>Jam Pulang</th>
+                                    <th>Durasi</th>
+                                    <th>Status</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Data will be populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Weekly Report Section -->
+                    <div class="tab-header" style="margin-top: 30px;">
+                        <h2><i class="fas fa-calendar-week"></i> Kirim Laporan Mingguan</h2>
+                    </div>
+                    
+                    <div class="weekly-report-section">
+                        <div class="form-group">
+                            <label for="weekly-student-select">Pilih Siswa</label>
+                            <select id="weekly-student-select">
+                                <option value="">Pilih siswa...</option>
+                                <!-- Options will be populated by JavaScript -->
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="weekly-start-date">Tanggal Mulai (Minggu)</label>
+                            <input type="date" id="weekly-start-date">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="weekly-end-date">Tanggal Akhir (Minggu)</label>
+                            <input type="date" id="weekly-end-date">
+                        </div>
+                        
+                        <button id="send-weekly-report-btn" class="btn btn-primary">Kirim Laporan Mingguan</button>
+                        <button id="preview-weekly-report-btn" class="btn btn-secondary">Pratinjau</button>
+                    </div>
+                </div>
+                
+                <!-- Users Tab -->
+                <div id="users-tab" class="tab-content">
+                    <div class="tab-header">
+                        <h2><i class="fas fa-users-cog"></i> Manajemen Pengguna</h2>
+                        <button id="add-user-btn" class="btn btn-primary">Tambah Pengguna</button>
+                    </div>
+                    
+                    <div class="table-container">
+                        <table id="users-table">
+                            <thead>
+                                <tr>
+                                    <th>Username</th>
+                                    <th>Role</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Data will be populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <!-- Settings Tab -->
+                <div id="settings-tab" class="tab-content">
+                    <div class="tab-header">
+                        <h2><i class="fas fa-cog"></i> Pengaturan</h2>
+                    </div>
+                    
+                    <div class="settings-form">
+                        <div class="form-group">
+                            <label for="check-in-time">Jam Masuk</label>
+                            <input type="time" id="check-in-time" name="check-in-time">
+                        </div>
+                        <div class="form-group">
+                            <label for="check-out-time">Jam Pulang</label>
+                            <input type="time" id="check-out-time" name="check-out-time">
+                        </div>
+                        <div class="form-group">
+                            <label for="telegram-token">Telegram Bot Token</label>
+                            <input type="text" id="telegram-token" name="telegram-token" placeholder="Masukkan token bot Telegram">
+                        </div>
+                        <div class="form-group">
+                            <label for="telegram-chat-id">Telegram Chat ID</label>
+                            <input type="text" id="telegram-chat-id" name="telegram-chat-id" placeholder="Masukkan chat ID untuk notifikasi">
+                        </div>
+                        <button id="save-settings-btn" class="btn btn-primary">Simpan Pengaturan</button>
+                    </div>
+                </div>
+                
+                <!-- Account Tab -->
+                <div id="account-tab" class="tab-content">
+                    <div class="tab-header">
+                        <h2><i class="fas fa-user"></i> Akun Saya</h2>
+                    </div>
+                    
+                    <div class="account-form">
+                        <form id="account-form">
+                            <div class="form-group">
+                                <label for="account-username">Username</label>
+                                <input type="text" id="account-username" name="account-username" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="account-password">Password (Kosongkan jika tidak ingin mengganti)</label>
+                                <input type="password" id="account-password" name="account-password">
+                            </div>
+                            <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Add/Edit Student -->
+    <div id="student-modal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2 id="modal-title">Tambah Siswa</h2>
+            <form id="student-form">
+                <input type="hidden" id="student-id">
+                <div class="form-group">
+                    <label for="nis">NIS</label>
+                    <input type="text" id="nis" name="nis" required>
+                </div>
+                <div class="form-group">
+                    <label for="full-name">Nama Lengkap</label>
+                    <input type="text" id="full-name" name="full_name" required>
+                </div>
+                <div class="form-group">
+                    <label for="class-name">Kelas</label>
+                    <input type="text" id="class-name" name="class_name" required>
+                </div>
+                <div class="form-group">
+                    <label for="parent-phone">No. WhatsApp Orang Tua</label>
+                    <input type="text" id="parent-phone" name="parent_phone" placeholder="Contoh: 6281234567890">
+                </div>
+                <button type="submit" class="btn btn-primary">Simpan</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal for Add/Edit User -->
+    <div id="user-modal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2 id="user-modal-title">Tambah Pengguna</h2>
+            <form id="user-form">
+                <input type="hidden" id="user-id">
+                <div class="form-group">
+                    <label for="user-username">Username</label>
+                    <input type="text" id="user-username" name="user-username" required>
+                </div>
+                <div class="form-group">
+                    <label for="user-password">Password</label>
+                    <input type="password" id="user-password" name="user-password" required>
+                </div>
+                <div class="form-group">
+                    <label for="user-role">Role</label>
+                    <select id="user-role" name="user-role" required>
+                        <option value="admin">Admin</option>
+                        <option value="teacher">Guru</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">Simpan</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal for QR Code -->
+    <div id="qrcode-modal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>QR Code Siswa</h2>
+            <div id="qrcode-container"></div>
+            <p id="student-info"></p>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

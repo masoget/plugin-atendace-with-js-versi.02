@@ -1,0 +1,7 @@
+# DO NOT REMOVE. CLOUDLINUX PASSENGER CONFIGURATION BEGIN
+PassengerAppRoot "/home/vibrasib/public_html/absen.smansaskym.sch.id"
+PassengerBaseURI "/"
+PassengerNodejs "/home/vibrasib/nodevenv/public_html/absen.smansaskym.sch.id/22/bin/node"
+PassengerAppType node
+PassengerStartupFile server.js
+# DO NOT REMOVE. CLOUDLINUX PASSENGER CONFIGURATION END
