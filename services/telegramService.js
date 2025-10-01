@@ -20,13 +20,31 @@ class TelegramService {
         this.token = tokenSetting.setting_value;
         this.chatId = chatIdSetting ? chatIdSetting.setting_value : null;
         
-        // Inisialisasi bot
-        this.bot = new TelegramBot(this.token, { polling: true });
+        // Inisialisasi bot tanpa polling otomatis untuk menghindari error aggregate
+        this.bot = new TelegramBot(this.token, { polling: false });
+
+        // Hentikan polling sebelumnya jika ada
+        if (this.bot.isPolling()) {
+          await this.bot.stopPolling();
+        }
 
         // Mulai "mendengarkan" pesan yang masuk untuk pendaftaran
         this.listenForRegistration(); 
         
-        console.log('Telegram bot initialized successfully');
+        // Setelah inisialisasi selesai, aktifkan polling dengan error handling
+        try {
+          await this.bot.startPolling({
+            interval: 300,
+            timeout: 10,
+            params: {
+              timeout: 10
+            }
+          });
+          console.log('Telegram bot polling started successfully');
+        } catch (pollingError) {
+          console.error('Error starting Telegram polling:', pollingError);
+        }
+        
         return true;
       }
       

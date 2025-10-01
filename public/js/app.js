@@ -13,6 +13,10 @@ const logoutBtn = document.getElementById('logout-btn');
 const backToLoginBtn = document.getElementById('back-to-login');
 const notificationContainer = document.getElementById('notification-container');
 
+// Title elements
+const pageTitle = document.getElementById('page-title');
+const loginTitle = document.getElementById('login-title');
+
 // Scanner mode elements
 const scanModeButtons = document.querySelectorAll('.scan-mode-btn');
 
@@ -46,6 +50,9 @@ const accountForm = document.getElementById('account-form');
 
 // Initialize app
 document.addEventListener('DOMContentLoaded', () => {
+    // Update page title with school name
+    updatePageTitle();
+    
     // Check if user is already logged in
     const token = localStorage.getItem('token');
     if (token) {
@@ -145,6 +152,81 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
+// Function to update page title with school name
+async function updatePageTitle() {
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/school-name`);
+        const data = await response.json();
+        
+        if (data.schoolName && data.schoolName !== '') {
+            if (pageTitle) pageTitle.textContent = data.schoolName;
+            if (loginTitle) loginTitle.textContent = data.schoolName;
+        }
+        
+        // Also update the school website link
+        updateSchoolWebsiteLink(data.schoolName);
+    } catch (error) {
+        console.error('Error fetching school name:', error);
+        // Keep default title if there's an error
+    }
+}
+
+// Function to update school website link
+async function updateSchoolWebsiteLink(schoolName = null) {
+    try {
+        // First, try to get school website from settings
+        const schoolIdentityData = await apiRequest('/settings/school-identity');
+        const schoolWebsite = schoolIdentityData.schoolIdentity.school_website || '';
+        
+        if (schoolWebsite && schoolWebsite.trim() !== '') {
+            // Ensure the URL has the proper protocol
+            let formattedUrl = schoolWebsite;
+            if (!schoolWebsite.startsWith('http://') && !schoolWebsite.startsWith('https://')) {
+                formattedUrl = 'https://' + schoolWebsite;
+            }
+            
+            // Update website links
+            const schoolWebsiteLink = document.getElementById('school-website-link');
+            const dashboardSchoolWebsiteLink = document.getElementById('dashboard-school-website-link');
+            
+            if (schoolWebsiteLink) {
+                schoolWebsiteLink.href = formattedUrl;
+                schoolWebsiteLink.style.display = 'inline';
+            }
+            
+            if (dashboardSchoolWebsiteLink) {
+                dashboardSchoolWebsiteLink.href = formattedUrl;
+                dashboardSchoolWebsiteLink.style.display = 'inline';
+            }
+        } else {
+            // Hide the links if no website is configured
+            const schoolWebsiteLink = document.getElementById('school-website-link');
+            const dashboardSchoolWebsiteLink = document.getElementById('dashboard-school-website-link');
+            
+            if (schoolWebsiteLink) {
+                schoolWebsiteLink.style.display = 'none';
+            }
+            
+            if (dashboardSchoolWebsiteLink) {
+                dashboardSchoolWebsiteLink.style.display = 'none';
+            }
+        }
+    } catch (error) {
+        console.error('Error fetching school website:', error);
+        // Hide the links if there's an error
+        const schoolWebsiteLink = document.getElementById('school-website-link');
+        const dashboardSchoolWebsiteLink = document.getElementById('dashboard-school-website-link');
+        
+        if (schoolWebsiteLink) {
+            schoolWebsiteLink.style.display = 'none';
+        }
+        
+        if (dashboardSchoolWebsiteLink) {
+            dashboardSchoolWebsiteLink.style.display = 'none';
+        }
+    }
+}
+
 // ===================================
 // API & NOTIFICATION FUNCTIONS
 // ===================================
@@ -225,6 +307,9 @@ async function handleLogin(e) {
         } else {
             showScannerPage();
         }
+        
+        // Update website link after login
+        updateSchoolWebsiteLink();
     } catch (error) {
         errorDiv.textContent = error.message;
     }
@@ -515,25 +600,145 @@ async function loadSettings() {
 }
 
 async function saveSettings() {
-    const settingsToSave = [
-        { name: 'check_in_time', value: document.getElementById('check-in-time').value },
-        { name: 'check_out_time', value: document.getElementById('check-out-time').value },
-        { name: 'telegram_token', value: document.getElementById('telegram-token').value },
-        { name: 'telegram_chat_id', value: document.getElementById('telegram-chat-id').value }
-    ];
-    
     try {
-        for (const setting of settingsToSave) {
+        // Save attendance time settings
+        const timeSettings = [
+            { name: 'check_in_time', value: document.getElementById('check-in-time').value },
+            { name: 'check_out_time', value: document.getElementById('check-out-time').value }
+        ];
+        
+        for (const setting of timeSettings) {
+            if (setting.value) { // Only save if value is provided
+                await apiRequest(`/settings/${setting.name}`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ setting_value: setting.value }),
+                });
+            }
+        }
+        
+        // Save tolerance settings
+        const toleranceSettings = [
+            { name: 'late_tolerance', value: document.getElementById('late-tolerance').value + ':00' }, // Add seconds
+            { name: 'absent_tolerance', value: document.getElementById('absent-tolerance').value + ':00' } // Add seconds
+        ];
+        
+        for (const setting of toleranceSettings) {
+            if (setting.value) { // Only save if value is provided
+                await apiRequest(`/settings/${setting.name}`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ setting_value: setting.value }),
+                });
+            }
+        }
+        
+        // Save Telegram settings
+        const telegramSettings = [
+            { name: 'telegram_token', value: document.getElementById('telegram-token').value },
+            { name: 'telegram_chat_id', value: document.getElementById('telegram-chat-id').value }
+        ];
+        
+        for (const setting of telegramSettings) {
             await apiRequest(`/settings/${setting.name}`, {
                 method: 'PUT',
-                body: JSON.stringify({ setting_value: setting.value }),
+                body: JSON.stringify({ setting_value: setting.value || '' }),
             });
         }
+        
+        // Save school identity settings
+        const schoolIdentityData = {
+            school_name: document.getElementById('school-name').value || '',
+            school_address: document.getElementById('school-address').value || '',
+            school_npsn: document.getElementById('school-npsn').value || '',
+            school_email: document.getElementById('school-email').value || '',
+            school_website: document.getElementById('school-website').value || '',
+            school_phone: document.getElementById('school-phone').value || ''
+        };
+        
+        await apiRequest('/settings/school-identity', {
+            method: 'PUT',
+            body: JSON.stringify(schoolIdentityData),
+        });
+        
         showNotification({ type: 'success', title: 'Berhasil', message: 'Pengaturan berhasil disimpan' });
+        
+        // Update page title and website link after saving settings
+        updatePageTitle();
+        updateSchoolWebsiteLink();
     } catch (error) {
         console.error('Error saving settings:', error);
         showNotification({ type: 'error', title: 'Error', message: error.message });
     }
+}
+
+// Load settings including school identity
+async function loadSettings() {
+    try {
+        // Load regular settings
+        const data = await apiRequest('/settings');
+        const settings = data.settings;
+        
+        const settingMap = settings.reduce((map, setting) => {
+            map[setting.setting_name] = setting.setting_value;
+            return map;
+        }, {});
+        
+        document.getElementById('check-in-time').value = settingMap['check_in_time'] || '';
+        document.getElementById('check-out-time').value = settingMap['check_out_time'] || '';
+        document.getElementById('telegram-token').value = settingMap['telegram_token'] || '';
+        document.getElementById('telegram-chat-id').value = settingMap['telegram_chat_id'] || '';
+        
+    } catch (error) {
+        console.error('Error loading general settings:', error);
+    }
+    
+    try {
+        // Load attendance times (including tolerances)
+        const attendanceTimesData = await apiRequest('/settings/attendance-times');
+        
+        document.getElementById('check-in-time').value = attendanceTimesData.check_in_time || '';
+        document.getElementById('check-out-time').value = attendanceTimesData.check_out_time || '';
+        document.getElementById('late-tolerance').value = formatTimeForInput(attendanceTimesData.late_tolerance || '00:15:00');
+        document.getElementById('absent-tolerance').value = formatTimeForInput(attendanceTimesData.absent_tolerance || '01:00:00');
+        
+    } catch (error) {
+        console.error('Error loading attendance times:', error);
+        // Set default values if the request fails
+        document.getElementById('late-tolerance').value = '00:15';
+        document.getElementById('absent-tolerance').value = '01:00';
+    }
+    
+    try {
+        // Load school identity settings
+        const schoolIdentityData = await apiRequest('/settings/school-identity');
+        const schoolIdentity = schoolIdentityData.schoolIdentity;
+        
+        document.getElementById('school-name').value = schoolIdentity.school_name || '';
+        document.getElementById('school-address').value = schoolIdentity.school_address || '';
+        document.getElementById('school-npsn').value = schoolIdentity.school_npsn || '';
+        document.getElementById('school-email').value = schoolIdentity.school_email || '';
+        document.getElementById('school-website').value = schoolIdentity.school_website || '';
+        document.getElementById('school-phone').value = schoolIdentity.school_phone || '';
+        
+    } catch (error) {
+        console.error('Error loading school identity settings:', error);
+        // Initialize with empty values if the request fails
+        document.getElementById('school-name').value = '';
+        document.getElementById('school-address').value = '';
+        document.getElementById('school-npsn').value = '';
+        document.getElementById('school-email').value = '';
+        document.getElementById('school-website').value = '';
+        document.getElementById('school-phone').value = '';
+    }
+}
+
+// Helper function to format time for input field (HH:MM from HH:MM:SS)
+function formatTimeForInput(timeString) {
+    if (!timeString) return '';
+    // If timeString is in HH:MM:SS format, convert to HH:MM
+    if (timeString.includes(':') && timeString.length === 8) {
+        return timeString.substring(0, 5); // Get HH:MM part
+    }
+    return timeString;
 }
 
 async function handleAccountFormSubmit(e) {

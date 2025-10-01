@@ -11,12 +11,12 @@ const Setting = sequelize.define('Setting', {
     autoIncrement: true
   },
   setting_name: {
-    type: DataTypes.STRING,
+    type: DataTypes.STRING(100),
     allowNull: false,
     unique: true
   },
   setting_value: {
-    type: DataTypes.STRING,
+    type: DataTypes.STRING(255),
     allowNull: false
   },
   created_at: {
@@ -29,7 +29,17 @@ const Setting = sequelize.define('Setting', {
   }
 }, {
   tableName: WP_PREFIX + 'pqq_settings',
-  timestamps: false
+  timestamps: false,
+  // Use raw queries to match WordPress dbDelta behavior
+  hooks: {
+    beforeCreate: (setting, options) => {
+      setting.created_at = new Date();
+      setting.updated_at = new Date();
+    },
+    beforeUpdate: (setting, options) => {
+      setting.updated_at = new Date();
+    }
+  }
 });
 
 module.exports = Setting;

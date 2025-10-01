@@ -136,7 +136,13 @@ function pqq_setup_insert_sample_data() {
         array('setting_name' => 'check_in_time', 'setting_value' => '07:00:00'),
         array('setting_name' => 'check_out_time', 'setting_value' => '15:00:00'),
         array('setting_name' => 'telegram_token', 'setting_value' => ''),
-        array('setting_name' => 'telegram_chat_id', 'setting_value' => '')
+        array('setting_name' => 'telegram_chat_id', 'setting_value' => ''),
+        array('setting_name' => 'school_name', 'setting_value' => 'SMAN 1 Sekayam'),
+        array('setting_name' => 'school_address', 'setting_value' => 'Jl. Merdeka No. 1, Sekayam, Kabupaten Sanggau'),
+        array('setting_name' => 'school_npsn', 'setting_value' => '10101010'),
+        array('setting_name' => 'school_email', 'setting_value' => 'info@sekolah.sch.id'),
+        array('setting_name' => 'school_website', 'setting_value' => 'https://sekolah.sch.id'),
+        array('setting_name' => 'school_phone', 'setting_value' => '0564-123456')
     );
     
     foreach ($default_settings as $setting) {

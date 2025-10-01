@@ -31,7 +31,15 @@ function pqq_setup_create_settings_table() {
     // Insert default settings if they don't exist
     $default_settings = array(
         array('setting_name' => 'check_in_time', 'setting_value' => '07:00:00'),
-        array('setting_name' => 'check_out_time', 'setting_value' => '15:00:00')
+        array('setting_name' => 'check_out_time', 'setting_value' => '15:00:00'),
+        array('setting_name' => 'late_tolerance', 'setting_value' => '00:15:00'), // 15 minutes tolerance for being late
+        array('setting_name' => 'absent_tolerance', 'setting_value' => '01:00:00'), // 1 hour tolerance for marking as absent
+        array('setting_name' => 'school_name', 'setting_value' => 'SMAN 1 Sekayam'),
+        array('setting_name' => 'school_address', 'setting_value' => 'Jl. Merdeka No. 1, Sekayam, Kabupaten Sanggau'),
+        array('setting_name' => 'school_npsn', 'setting_value' => '10101010'),
+        array('setting_name' => 'school_email', 'setting_value' => 'info@sekolah.sch.id'),
+        array('setting_name' => 'school_website', 'setting_value' => 'https://sekolah.sch.id'),
+        array('setting_name' => 'school_phone', 'setting_value' => '0564-123456')
     );
     
     foreach ($default_settings as $setting) {

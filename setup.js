@@ -7,8 +7,14 @@ const bcrypt = require('bcryptjs');
 
 async function setupDatabase() {
   try {
-    // Sync database
-    await sequelize.sync({ alter: true });
+    // Sync database - specifically create Settings table first to ensure it exists
+    await Setting.sync({ alter: true });
+    console.log('Settings table synced successfully');
+
+    // Sync other tables
+    await User.sync({ alter: true });
+    await Student.sync({ alter: true });
+    await Attendance.sync({ alter: true });
     console.log('Database synced successfully');
 
     // Check if admin user exists
@@ -59,8 +65,16 @@ async function setupDatabase() {
       const defaultSettings = [
         { setting_name: 'check_in_time', setting_value: '07:00:00' },
         { setting_name: 'check_out_time', setting_value: '15:00:00' },
+        { setting_name: 'late_tolerance', setting_value: '00:15:00' }, // 15 minutes tolerance for being late
+        { setting_name: 'absent_tolerance', setting_value: '01:00:00' }, // 1 hour tolerance for marking as absent
         { setting_name: 'telegram_token', setting_value: '' },
-        { setting_name: 'telegram_chat_id', setting_value: '' }
+        { setting_name: 'telegram_chat_id', setting_value: '' },
+        { setting_name: 'school_name', setting_value: 'SMAN 1 Sekayam' },
+        { setting_name: 'school_address', setting_value: 'Jl. Merdeka No. 1, Sekayam, Kabupaten Sanggau' },
+        { setting_name: 'school_npsn', setting_value: '10101010' },
+        { setting_name: 'school_email', setting_value: 'info@sekolah.sch.id' },
+        { setting_name: 'school_website', setting_value: 'https://sekolah.sch.id' },
+        { setting_name: 'school_phone', setting_value: '0564-123456' }
       ];
 
       for (const setting of defaultSettings) {
